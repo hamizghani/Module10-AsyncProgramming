@@ -1,0 +1,144 @@
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use futures_channel::mpsc::{unbounded, UnboundedSender};
+use futures_util::{SinkExt, StreamExt};
+use gloo_net::websocket::{futures::WebSocket, Message};
+use wasm_bindgen_futures::spawn_local;
+use web_sys::{HtmlInputElement, InputEvent, SubmitEvent};
+use yew::prelude::*;
+
+const WS_URL: &str = "ws://127.0.0.1:8080";
+
+#[derive(Clone, PartialEq)]
+struct ChatMessage {
+    text: String,
+    outgoing: bool,
+}
+
+#[function_component(App)]
+fn app() -> Html {
+    let messages = use_state(Vec::<ChatMessage>::new);
+    let draft = use_state(String::new);
+    let outbound = use_mut_ref(|| None::<UnboundedSender<String>>);
+
+    {
+        let messages = messages.clone();
+        let outbound = outbound.clone();
+
+        use_effect_with((), move |_| {
+            let messages = messages.clone();
+            let outbound = outbound.clone();
+
+            spawn_local(async move {
+                match WebSocket::open(WS_URL) {
+                    Ok(websocket) => {
+                        let (mut writer, mut reader) = websocket.split();
+                        let (tx, mut rx) = unbounded::<String>();
+                        *outbound.borrow_mut() = Some(tx);
+
+                        spawn_local(async move {
+                            while let Some(text) = rx.next().await {
+                                let _ = writer.send(Message::Text(text)).await;
+                            }
+                        });
+
+                        while let Some(message) = reader.next().await {
+                            if let Ok(Message::Text(text)) = message {
+                                let mut next = (*messages).clone();
+                                next.push(ChatMessage {
+                                    text,
+                                    outgoing: false,
+                                });
+                                messages.set(next);
+                            }
+                        }
+                    }
+                    Err(error) => {
+                        messages.set(vec![ChatMessage {
+                            text: format!("Unable to connect to {WS_URL}: {error:?}"),
+                            outgoing: false,
+                        }]);
+                    }
+                }
+            });
+
+            || ()
+        });
+    }
+
+    let oninput = {
+        let draft = draft.clone();
+        Callback::from(move |event: InputEvent| {
+            let input: HtmlInputElement = event.target_unchecked_into();
+            draft.set(input.value());
+        })
+    };
+
+    let onsubmit = {
+        let draft = draft.clone();
+        let messages = messages.clone();
+        let outbound: Rc<RefCell<Option<UnboundedSender<String>>>> = outbound.clone();
+
+        Callback::from(move |event: SubmitEvent| {
+            event.prevent_default();
+
+            let text = (*draft).trim().to_string();
+            if text.is_empty() {
+                return;
+            }
+
+            if let Some(sender) = outbound.borrow().as_ref() {
+                let _ = sender.unbounded_send(text.clone());
+                let mut next = (*messages).clone();
+                next.push(ChatMessage {
+                    text,
+                    outgoing: true,
+                });
+                messages.set(next);
+                draft.set(String::new());
+            }
+        })
+    };
+
+    html! {
+        <main class="app">
+            <section class="chat">
+                <header class="chat__header">
+                    <h1 class="chat__title">{"YewChat"}</h1>
+                    <p class="chat__status">{format!("Connected through {WS_URL}")}</p>
+                </header>
+
+                <div class="chat__messages">
+                    {for messages.iter().map(|message| {
+                        let class = if message.outgoing {
+                            classes!("message", "message--outgoing")
+                        } else {
+                            classes!("message", "message--incoming")
+                        };
+
+                        html! {
+                            <p class={class}>{message.text.clone()}</p>
+                        }
+                    })}
+                </div>
+
+                <form class="composer" onsubmit={onsubmit}>
+                    <input
+                        class="composer__input"
+                        value={(*draft).clone()}
+                        {oninput}
+                        placeholder="Write a message"
+                    />
+                    <button class="composer__button" type="submit" disabled={draft.is_empty()}>
+                        {"Send"}
+                    </button>
+                </form>
+            </section>
+        </main>
+    }
+}
+
+fn main() {
+    yew::Renderer::<App>::new().render();
+}

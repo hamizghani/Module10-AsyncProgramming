@@ -99,3 +99,31 @@ Client 3 displayed: > 127.0.0.1:61201: async hello
 ```
 
 I changed the server in `broadcast-chat/src/bin/server.rs` so it broadcasts `format!("{peer}: {text}")` instead of only the raw text. This is the right place to make the change because the server receives the `SocketAddr` from `listener.accept()`, so it knows the IP address and port of the sender. If the client added this information by itself, it could be incomplete or untrusted because the client normally does not know the exact socket address seen by the server. With the change, every other client can see which connection sent each message. The websocket protocol did not change; only the text payload carried inside the websocket message changed.
+
+## Tutorial 3: WebChat using Yew
+
+### Experiment 3.1: Original code
+
+Run the websocket server:
+
+```powershell
+cargo run -p broadcast-chat --bin server
+```
+
+Run the Yew client:
+
+```powershell
+cd webchat-yew
+trunk serve --open
+```
+
+Observed browser session:
+
+```text
+The page opens with the YewChat title, a websocket status line, a message history area, and a composer.
+When a message is submitted from the browser, it is sent to ws://127.0.0.1:8080.
+Other connected console clients display the message with the sender IP and port.
+Messages sent by console clients appear in the browser message list.
+```
+
+The Yew client uses `gloo_net::websocket` to open a websocket connection from the browser to the chat server. The websocket is split into a writer and reader so sending and receiving can happen independently. Submitted browser messages are sent through an internal asynchronous channel to the websocket writer. Incoming websocket text frames are appended to the Yew state, and Yew re-renders the message list. This is a better fit for asynchronous programming than a synchronous loop because browser chat needs to react to user input and incoming network messages without blocking the page.

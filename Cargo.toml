@@ -3,4 +3,5 @@ resolver = "2"
 members = [
     "broadcast-chat",
     "timer",
+    "webchat-yew",
 ]
