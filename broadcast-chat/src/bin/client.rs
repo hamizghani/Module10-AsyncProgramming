@@ -4,7 +4,7 @@ use futures_util::{SinkExt, StreamExt};
 use tokio::io::{self, AsyncBufReadExt, BufReader};
 use tokio_tungstenite::{connect_async, tungstenite::Message};
 
-const SERVER_URL: &str = "ws://127.0.0.1:2000";
+const SERVER_URL: &str = "ws://127.0.0.1:8080";
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn Error>> {
@@ -41,4 +41,3 @@ async fn main() -> Result<(), Box<dyn Error>> {
     receive_task.abort();
     Ok(())
 }
-

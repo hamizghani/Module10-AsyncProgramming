@@ -7,7 +7,7 @@ use tokio::{
 };
 use tokio_tungstenite::{accept_async, tungstenite::Message};
 
-const SERVER_ADDR: &str = "127.0.0.1:2000";
+const SERVER_ADDR: &str = "127.0.0.1:8080";
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn Error>> {
@@ -54,4 +54,3 @@ async fn handle_connection(
     send_task.abort();
     Ok(())
 }
-

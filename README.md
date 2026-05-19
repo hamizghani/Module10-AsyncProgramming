@@ -83,3 +83,7 @@ Client 3 displayed: > hello from client 1
 ```
 
 The server binds a TCP listener, upgrades each accepted connection into a websocket connection, and creates one task per connected client. Every client has a receiving half and a sending half. When a client types text, the client sends it as a websocket text frame to the server. The server puts that text into a Tokio broadcast channel, and every connected websocket task receives the broadcast and forwards it back to its client. This is why a message typed in one terminal appears in the other connected client terminals too.
+
+### Experiment 2.2: Modifying port
+
+The websocket port was changed from `2000` to `8080`. The server-side value is defined in `broadcast-chat/src/bin/server.rs` as `SERVER_ADDR`, and the client-side websocket URL is defined in `broadcast-chat/src/bin/client.rs` as `SERVER_URL`. Both sides need to be modified because websocket communication is a connection between a listener and a connector. If the server listens on `127.0.0.1:8080` but the client still connects to `ws://127.0.0.1:2000`, the client will fail to connect. The protocol is still the same websocket protocol because the client URL uses the `ws://` scheme, and the server still upgrades TCP connections using `accept_async`. After the change, the server prints `Broadcast chat server listening on ws://127.0.0.1:8080`, and clients connect through `ws://127.0.0.1:8080`.
