@@ -53,3 +53,33 @@ Hamiz's Computer: task 2 done!
 ```
 
 Spawning creates independent tasks and places each one into the executor's ready queue. The executor polls them one by one until each task reaches the timer and returns `Poll::Pending`. Each timer has its own background thread and waker, so the shortest timer wakes first even though it was spawned last. The spawner exists to send tasks into the queue, while the executor exists to receive queued tasks and poll their futures until completion. The `drop(spawner)` call is important because it closes the original sending side of the queue after no more tasks will be submitted. If `drop(spawner)` is removed, the executor finishes the visible work but keeps waiting for more tasks because the channel is still open, so the program appears to hang instead of exiting. The correlation is that the spawner feeds work, the executor runs work, and dropping the final unused spawner lets the executor know the workflow is complete.
+
+## Tutorial 2: Broadcast Chat
+
+### Experiment 2.1: Original code, and how it run
+
+Run one server:
+
+```powershell
+cargo run -p broadcast-chat --bin server
+```
+
+Run three clients in three different terminals:
+
+```powershell
+cargo run -p broadcast-chat --bin client
+```
+
+Observed terminal session:
+
+```text
+Server: Broadcast chat server listening on ws://127.0.0.1:2000
+Server: New websocket connection: 127.0.0.1:61201
+Server: New websocket connection: 127.0.0.1:61202
+Server: New websocket connection: 127.0.0.1:61203
+Client 1 typed: hello from client 1
+Client 2 displayed: > hello from client 1
+Client 3 displayed: > hello from client 1
+```
+
+The server binds a TCP listener, upgrades each accepted connection into a websocket connection, and creates one task per connected client. Every client has a receiving half and a sending half. When a client types text, the client sends it as a websocket text frame to the server. The server puts that text into a Tokio broadcast channel, and every connected websocket task receives the broadcast and forwards it back to its client. This is why a message typed in one terminal appears in the other connected client terminals too.

@@ -1,0 +1,10 @@
+[package]
+name = "broadcast-chat"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+futures-util = "0.3"
+tokio = { version = "1", features = ["full"] }
+tokio-tungstenite = "0.28"
+
