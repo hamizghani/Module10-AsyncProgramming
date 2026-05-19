@@ -87,3 +87,15 @@ The server binds a TCP listener, upgrades each accepted connection into a websoc
 ### Experiment 2.2: Modifying port
 
 The websocket port was changed from `2000` to `8080`. The server-side value is defined in `broadcast-chat/src/bin/server.rs` as `SERVER_ADDR`, and the client-side websocket URL is defined in `broadcast-chat/src/bin/client.rs` as `SERVER_URL`. Both sides need to be modified because websocket communication is a connection between a listener and a connector. If the server listens on `127.0.0.1:8080` but the client still connects to `ws://127.0.0.1:2000`, the client will fail to connect. The protocol is still the same websocket protocol because the client URL uses the `ws://` scheme, and the server still upgrades TCP connections using `accept_async`. After the change, the server prints `Broadcast chat server listening on ws://127.0.0.1:8080`, and clients connect through `ws://127.0.0.1:8080`.
+
+### Experiment 2.3: Small changes, add IP and Port
+
+Observed terminal session after the change:
+
+```text
+Client 1 typed: async hello
+Client 2 displayed: > 127.0.0.1:61201: async hello
+Client 3 displayed: > 127.0.0.1:61201: async hello
+```
+
+I changed the server in `broadcast-chat/src/bin/server.rs` so it broadcasts `format!("{peer}: {text}")` instead of only the raw text. This is the right place to make the change because the server receives the `SocketAddr` from `listener.accept()`, so it knows the IP address and port of the sender. If the client added this information by itself, it could be incomplete or untrusted because the client normally does not know the exact socket address seen by the server. With the change, every other client can see which connection sent each message. The websocket protocol did not change; only the text payload carried inside the websocket message changed.

@@ -45,7 +45,7 @@ async fn handle_connection(
         if message.is_text() {
             let text = message.into_text()?;
             if !text.trim().is_empty() {
-                let _ = tx.send(text.to_string());
+                let _ = tx.send(format!("{peer}: {text}"));
             }
         }
     }
