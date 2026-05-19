@@ -121,9 +121,21 @@ fn main() {
     let (executor, spawner) = new_executor_and_spawner();
 
     spawner.spawn(async {
-        println!("Hamiz's Computer: howdy!");
+        println!("Hamiz's Computer: howdy from task 1!");
         TimerFuture::new(Duration::new(2, 0)).await;
-        println!("Hamiz's Computer: done!");
+        println!("Hamiz's Computer: task 1 done!");
+    });
+
+    spawner.spawn(async {
+        println!("Hamiz's Computer: howdy from task 2!");
+        TimerFuture::new(Duration::new(3, 0)).await;
+        println!("Hamiz's Computer: task 2 done!");
+    });
+
+    spawner.spawn(async {
+        println!("Hamiz's Computer: howdy from task 3!");
+        TimerFuture::new(Duration::new(1, 0)).await;
+        println!("Hamiz's Computer: task 3 done!");
     });
 
     println!("Hamiz's Computer: hey hey");

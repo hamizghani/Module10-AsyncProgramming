@@ -37,3 +37,19 @@ Hamiz's Computer: done!
 ```
 
 The sentence after `spawner.spawn(...)` is printed first because `spawn` only queues the asynchronous task; it does not immediately run the task body. The main thread continues executing until it reaches `executor.run()`. Only then does the executor receive the queued task, poll it, and print `howdy!`. The timer returns `Poll::Pending`, so the executor stores the task again and waits until the timer thread wakes it. After two seconds, the waker places the task back in the queue and the executor polls it to completion, producing `done!`. This shows that the spawner schedules work while the executor is responsible for actually driving that work forward.
+
+### Experiment 1.3: Multiple Spawn and removing drop
+
+Observed result with three spawned tasks and `drop(spawner)` enabled:
+
+```text
+Hamiz's Computer: hey hey
+Hamiz's Computer: howdy from task 1!
+Hamiz's Computer: howdy from task 2!
+Hamiz's Computer: howdy from task 3!
+Hamiz's Computer: task 3 done!
+Hamiz's Computer: task 1 done!
+Hamiz's Computer: task 2 done!
+```
+
+Spawning creates independent tasks and places each one into the executor's ready queue. The executor polls them one by one until each task reaches the timer and returns `Poll::Pending`. Each timer has its own background thread and waker, so the shortest timer wakes first even though it was spawned last. The spawner exists to send tasks into the queue, while the executor exists to receive queued tasks and poll their futures until completion. The `drop(spawner)` call is important because it closes the original sending side of the queue after no more tasks will be submitted. If `drop(spawner)` is removed, the executor finishes the visible work but keeps waiting for more tasks because the channel is still open, so the program appears to hang instead of exiting. The correlation is that the spawner feeds work, the executor runs work, and dropping the final unused spawner lets the executor know the workflow is complete.
