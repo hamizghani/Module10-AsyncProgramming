@@ -21,6 +21,12 @@ fn app() -> Html {
     let messages = use_state(Vec::<ChatMessage>::new);
     let draft = use_state(String::new);
     let outbound = use_mut_ref(|| None::<UnboundedSender<String>>);
+    let quick_messages = [
+        "Halo dari Yew",
+        "Rust async siap",
+        "Pesan masuk jelas",
+        "Port 8080 aktif",
+    ];
 
     {
         let messages = messages.clone();
@@ -105,34 +111,79 @@ fn app() -> Html {
         <main class="app">
             <section class="chat">
                 <header class="chat__header">
-                    <h1 class="chat__title">{"YewChat"}</h1>
-                    <p class="chat__status">{format!("Connected through {WS_URL}")}</p>
+                    <div>
+                        <p class="chat__eyebrow">{"Async Lounge"}</p>
+                        <h1 class="chat__title">{"YewChat"}</h1>
+                        <p class="chat__status">{format!("Connected through {WS_URL}")}</p>
+                    </div>
+                    <div class="chat__badge">{"Live on Rust"}</div>
                 </header>
 
-                <div class="chat__messages">
-                    {for messages.iter().map(|message| {
-                        let class = if message.outgoing {
-                            classes!("message", "message--outgoing")
-                        } else {
-                            classes!("message", "message--incoming")
-                        };
+                <div class="chat__body">
+                    <aside class="room">
+                        <p class="room__label">{"Room"}</p>
+                        <h2 class="room__name">{"Module 10"}</h2>
+                        <div class="room__metric">
+                            <span>{"Messages"}</span>
+                            <strong>{messages.len()}</strong>
+                        </div>
+                        <div class="room__metric">
+                            <span>{"Server"}</span>
+                            <strong>{"8080"}</strong>
+                        </div>
+                        <div class="palette" aria-label="YewChat accent palette">
+                            <span class="palette__swatch palette__swatch--green"></span>
+                            <span class="palette__swatch palette__swatch--blue"></span>
+                            <span class="palette__swatch palette__swatch--gold"></span>
+                            <span class="palette__swatch palette__swatch--rose"></span>
+                        </div>
+                    </aside>
 
-                        html! {
-                            <p class={class}>{message.text.clone()}</p>
+                    <div class="chat__messages">
+                        if messages.is_empty() {
+                            <div class="empty">
+                                <p class="empty__title">{"Ready for the first async message"}</p>
+                                <p class="empty__text">{"Open another client and start the conversation."}</p>
+                            </div>
                         }
-                    })}
+
+                        {for messages.iter().map(|message| {
+                            let class = if message.outgoing {
+                                classes!("message", "message--outgoing")
+                            } else {
+                                classes!("message", "message--incoming")
+                            };
+
+                            html! {
+                                <p class={class}>{message.text.clone()}</p>
+                            }
+                        })}
+                    </div>
                 </div>
 
                 <form class="composer" onsubmit={onsubmit}>
-                    <input
-                        class="composer__input"
-                        value={(*draft).clone()}
-                        {oninput}
-                        placeholder="Write a message"
-                    />
-                    <button class="composer__button" type="submit" disabled={draft.is_empty()}>
-                        {"Send"}
-                    </button>
+                    <div class="quickbar">
+                        {for quick_messages.iter().map(|message| {
+                            let draft = draft.clone();
+                            let message = message.to_string();
+                            let label = message.clone();
+                            let onclick = Callback::from(move |_| draft.set(message.clone()));
+                            html! {
+                                <button class="quickbar__button" type="button" {onclick}>{label}</button>
+                            }
+                        })}
+                    </div>
+                    <div class="composer__row">
+                        <input
+                            class="composer__input"
+                            value={(*draft).clone()}
+                            {oninput}
+                            placeholder="Write a message"
+                        />
+                        <button class="composer__button" type="submit" disabled={draft.is_empty()}>
+                            {"Send"}
+                        </button>
+                    </div>
                 </form>
             </section>
         </main>

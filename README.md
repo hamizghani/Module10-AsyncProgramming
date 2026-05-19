@@ -127,3 +127,13 @@ Messages sent by console clients appear in the browser message list.
 ```
 
 The Yew client uses `gloo_net::websocket` to open a websocket connection from the browser to the chat server. The websocket is split into a writer and reader so sending and receiving can happen independently. Submitted browser messages are sent through an internal asynchronous channel to the websocket writer. Incoming websocket text frames are appended to the Yew state, and Yew re-renders the message list. This is a better fit for asynchronous programming than a synchronous loop because browser chat needs to react to user input and incoming network messages without blocking the page.
+
+### Experiment 3.2: Be Creative!
+
+Creative changes added:
+
+```text
+The browser client now has an Async Lounge identity, a Module 10 room panel, a live message counter, server port display, color swatches, an empty state, and quick message buttons.
+```
+
+I changed the Yew client because Tutorial 3 is about making chat usable from a browser, so the interface should feel more like a real webchat than a plain terminal window. The room panel makes the current experiment context visible without changing the websocket protocol. The message counter is derived from Yew state, so it updates automatically whenever incoming or outgoing messages are pushed into the message list. The quick message buttons are a small creative addition that still exercises the same asynchronous send path because they only fill the composer and the submit handler still sends through the websocket channel. I also updated the responsive CSS so the room panel stacks above the chat on smaller screens. The application still connects to the same `ws://127.0.0.1:8080` server, so the creativity is in the client experience rather than a new backend requirement.
