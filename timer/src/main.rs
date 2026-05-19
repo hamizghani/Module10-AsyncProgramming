@@ -126,6 +126,8 @@ fn main() {
         println!("Hamiz's Computer: done!");
     });
 
+    println!("Hamiz's Computer: hey hey");
+
     drop(spawner);
     executor.run();
 }
