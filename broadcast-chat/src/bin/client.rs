@@ -4,14 +4,15 @@ use futures_util::{SinkExt, StreamExt};
 use tokio::io::{self, AsyncBufReadExt, BufReader};
 use tokio_tungstenite::{connect_async, tungstenite::Message};
 
-const SERVER_URL: &str = "ws://127.0.0.1:8080";
+const DEFAULT_SERVER_URL: &str = "ws://127.0.0.1:8080";
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn Error>> {
-    let (websocket, _) = connect_async(SERVER_URL).await?;
+    let server_url = std::env::var("CHAT_URL").unwrap_or_else(|_| DEFAULT_SERVER_URL.to_string());
+    let (websocket, _) = connect_async(&server_url).await?;
     let (mut sender, mut receiver) = websocket.split();
 
-    println!("Connected to {SERVER_URL}");
+    println!("Connected to {server_url}");
     println!("Type a message and press Enter.");
 
     let receive_task = tokio::spawn(async move {

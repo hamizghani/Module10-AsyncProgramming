@@ -43,6 +43,8 @@ name = "broadcast-chat"
 version = "0.1.0"
 dependencies = [
  "futures-util",
+ "serde",
+ "serde_json",
  "tokio",
  "tokio-tungstenite",
 ]
@@ -1404,6 +1406,8 @@ dependencies = [
  "futures-channel",
  "futures-util",
  "gloo-net 0.6.0",
+ "serde",
+ "serde_json",
  "wasm-bindgen-futures",
  "web-sys",
  "yew",

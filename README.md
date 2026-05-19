@@ -137,3 +137,21 @@ The browser client now has an Async Lounge identity, a Module 10 room panel, a l
 ```
 
 I changed the Yew client because Tutorial 3 is about making chat usable from a browser, so the interface should feel more like a real webchat than a plain terminal window. The room panel makes the current experiment context visible without changing the websocket protocol. The message counter is derived from Yew state, so it updates automatically whenever incoming or outgoing messages are pushed into the message list. The quick message buttons are a small creative addition that still exercises the same asynchronous send path because they only fill the composer and the submit handler still sends through the websocket channel. I also updated the responsive CSS so the room panel stacks above the chat on smaller screens. The application still connects to the same `ws://127.0.0.1:8080` server, so the creativity is in the client experience rather than a new backend requirement.
+
+### Bonus: Rust Websocket server for YewChat!
+
+The Rust server in `broadcast-chat` now accepts both plain console text and JSON text from the Yew browser client. The Yew client sends JSON shaped like:
+
+```json
+{"sender":"Yew browser","message":"Halo dari Yew"}
+```
+
+The Rust server deserializes that text, attaches the real websocket peer address, and broadcasts JSON shaped like:
+
+```json
+{"sender":"Yew browser at 127.0.0.1:61201","message":"Halo dari Yew"}
+```
+
+This works because websocket messages are still text frames. JSON is only the structure inside the text payload, so the Rust server does not need a different websocket protocol to serve the Yew client. The browser deserializes JSON replies and renders them as readable chat messages, while console clients can still send simple text and receive a prefixed string. I consider this a successful change because one Rust server can now support both the console experiment from Tutorial 2 and the browser chat from Tutorial 3. I prefer the Rust server version because it keeps the async stack consistent with the rest of the module, gives strong typing through `serde`, and makes the message format explicit in code. The JavaScript server is convenient for quick browser demos, but the Rust version is more aligned with the learning goal of this module.
+
+The default port remains `8080` as required. For local testing only, the native console server and client also accept `CHAT_ADDR` and `CHAT_URL` environment overrides when another application is already using port `8080`.

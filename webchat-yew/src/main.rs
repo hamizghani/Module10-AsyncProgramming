@@ -4,6 +4,7 @@ use std::rc::Rc;
 use futures_channel::mpsc::{unbounded, UnboundedSender};
 use futures_util::{SinkExt, StreamExt};
 use gloo_net::websocket::{futures::WebSocket, Message};
+use serde::{Deserialize, Serialize};
 use wasm_bindgen_futures::spawn_local;
 use web_sys::{HtmlInputElement, InputEvent, SubmitEvent};
 use yew::prelude::*;
@@ -14,6 +15,18 @@ const WS_URL: &str = "ws://127.0.0.1:8080";
 struct ChatMessage {
     text: String,
     outgoing: bool,
+}
+
+#[derive(Serialize)]
+struct ClientChatMessage {
+    sender: String,
+    message: String,
+}
+
+#[derive(Deserialize)]
+struct ServerChatMessage {
+    sender: String,
+    message: String,
 }
 
 #[function_component(App)]
@@ -51,6 +64,11 @@ fn app() -> Html {
 
                         while let Some(message) = reader.next().await {
                             if let Ok(Message::Text(text)) = message {
+                                let text = serde_json::from_str::<ServerChatMessage>(&text)
+                                    .map(|message| {
+                                        format!("{}: {}", message.sender, message.message)
+                                    })
+                                    .unwrap_or(text);
                                 let mut next = (*messages).clone();
                                 next.push(ChatMessage {
                                     text,
@@ -95,7 +113,13 @@ fn app() -> Html {
             }
 
             if let Some(sender) = outbound.borrow().as_ref() {
-                let _ = sender.unbounded_send(text.clone());
+                let payload = ClientChatMessage {
+                    sender: "Yew browser".to_string(),
+                    message: text.clone(),
+                };
+                let outbound_text =
+                    serde_json::to_string(&payload).unwrap_or_else(|_| text.clone());
+                let _ = sender.unbounded_send(outbound_text);
                 let mut next = (*messages).clone();
                 next.push(ChatMessage {
                     text,

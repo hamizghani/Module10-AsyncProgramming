@@ -1,20 +1,35 @@
 use std::{error::Error, net::SocketAddr};
 
 use futures_util::{SinkExt, StreamExt};
+use serde::{Deserialize, Serialize};
 use tokio::{
     net::{TcpListener, TcpStream},
     sync::broadcast,
 };
 use tokio_tungstenite::{accept_async, tungstenite::Message};
 
-const SERVER_ADDR: &str = "127.0.0.1:8080";
+const DEFAULT_SERVER_ADDR: &str = "127.0.0.1:8080";
+
+#[derive(Deserialize)]
+struct ClientChatMessage {
+    sender: String,
+    message: String,
+}
+
+#[derive(Serialize)]
+struct ServerChatMessage {
+    sender: String,
+    message: String,
+}
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn Error>> {
-    let listener = TcpListener::bind(SERVER_ADDR).await?;
+    let server_addr =
+        std::env::var("CHAT_ADDR").unwrap_or_else(|_| DEFAULT_SERVER_ADDR.to_string());
+    let listener = TcpListener::bind(&server_addr).await?;
     let (tx, _) = broadcast::channel::<String>(100);
 
-    println!("Broadcast chat server listening on ws://{SERVER_ADDR}");
+    println!("Broadcast chat server listening on ws://{server_addr}");
 
     loop {
         let (stream, peer) = listener.accept().await?;
@@ -45,7 +60,7 @@ async fn handle_connection(
         if message.is_text() {
             let text = message.into_text()?;
             if !text.trim().is_empty() {
-                let _ = tx.send(format!("{peer}: {text}"));
+                let _ = tx.send(format_message(peer, &text));
             }
         }
     }
@@ -53,4 +68,23 @@ async fn handle_connection(
     println!("Connection closed: {peer}");
     send_task.abort();
     Ok(())
+}
+
+fn format_message(peer: SocketAddr, text: &str) -> String {
+    if let Ok(message) = serde_json::from_str::<ClientChatMessage>(text) {
+        let sender = message.sender.trim();
+        let sender = if sender.is_empty() {
+            "Yew client"
+        } else {
+            sender
+        };
+
+        return serde_json::to_string(&ServerChatMessage {
+            sender: format!("{sender} at {peer}"),
+            message: message.message,
+        })
+        .unwrap_or_else(|_| format!("{peer}: {text}"));
+    }
+
+    format!("{peer}: {text}")
 }
